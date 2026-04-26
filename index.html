@@ -1,0 +1,256 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CONSTRUCCIONES PALOMARES - Maestro 2026</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+    <style>
+        :root { --primary: #c19a3b; --dark: #111; --success: #28a745; --danger: #dc3545; --gold-light: #f1d279; }
+        body { font-family: 'Segoe UI', Arial, sans-serif; background: #eaedf1; margin: 0; padding: 5px; }
+        .container { width: 99%; margin: auto; background: white; padding: 15px; border-radius: 8px; box-shadow: 0 2px 10px rgba(0,0,0,0.1); }
+        
+        #aviso { 
+            display: none; background: #28a745; color: white; padding: 20px; border-radius: 8px; 
+            margin-bottom: 15px; border: 3px solid #1e7e34; font-weight: bold; text-align: center; 
+            font-size: 1.3rem; box-shadow: 0 4px 10px rgba(0,0,0,0.3);
+            position: sticky; top: 10px; z-index: 1000;
+        }
+
+        .header { 
+            display: flex; justify-content: space-between; align-items: center; 
+            background: var(--dark); color: white; padding: 10px 20px; 
+            border-radius: 6px; margin-bottom: 10px; border-bottom: 4px solid var(--primary);
+        }
+        .logo-area { display: flex; align-items: center; gap: 10px; }
+        .logo-img { height: 60px; border: 1px solid var(--primary); }
+        .logo-text h2 { margin: 0; font-size: 1.3rem; text-transform: uppercase; }
+        .logo-text span { color: var(--primary); }
+
+        .registro-box { background: #f8f9fa; padding: 15px; border: 1px solid #ddd; border-left: 6px solid var(--primary); border-radius: 5px; margin-bottom: 15px; }
+        .grid-inputs { display: grid; grid-template-columns: 2fr 1fr auto; gap: 10px; align-items: flex-end; }
+        
+        .btn-gestion-obras { background: #444; color: #fff; margin-top: 10px; width: 100%; border-radius: 4px; padding: 10px; cursor: pointer; border: none; font-weight: bold; text-transform: uppercase; font-size: 0.8rem; }
+
+        .balance-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 8px; margin-bottom: 15px; }
+        .card { padding: 10px; border-radius: 6px; color: white; text-align: center; }
+        .bg-blue { background: #0056b3; } .bg-orange { background: #d68102; } .bg-purple { background: #6f42c1; } .bg-red { background: #c62828; } .bg-green { background: #2e7d32; }
+        .card h4 { margin: 0; font-size: 0.8rem; text-transform: uppercase; }
+        .card p { margin: 4px 0 0 0; font-size: 1.2rem; font-weight: bold; }
+
+        .search-box { background: var(--dark); padding: 10px; border-radius: 5px; margin-bottom: 15px; text-align: center; }
+        .search-box input { width: 90%; padding: 10px; border-radius: 25px; border: 2px solid var(--primary); text-align: center; font-size: 1rem; outline: none; }
+
+        .table-section { margin-bottom: 20px; }
+        .table-wrapper { overflow-x: auto; border: 1px solid #ccc; border-radius: 4px; }
+        table { width: 100%; border-collapse: collapse; font-size: 0.85rem; min-width: 1100px; }
+        th { background: #f1f1f1; padding: 10px; border-bottom: 2px solid var(--primary); text-align: left; }
+        td { padding: 8px; border-bottom: 1px solid #eee; }
+        
+        input, select { padding: 8px; border: 1px solid #ccc; border-radius: 4px; width: 100%; box-sizing: border-box; }
+        .btn { padding: 10px 20px; border: none; border-radius: 4px; cursor: pointer; font-weight: bold; text-transform: uppercase; font-size: 0.75rem; }
+        .btn-excel { background: #1D6F42; color: white; }
+        .btn-add { background: var(--success); color: white; margin-bottom: 5px; }
+        .btn-primary { background: var(--primary); color: white; }
+        .delete-btn { color: var(--danger); font-weight: bold; cursor: pointer; font-size: 1.3rem; border:none; background:none; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <div id="aviso"></div>
+
+    <div class="header">
+        <div class="logo-area">
+            <img src="https://i.postimg.cc/P54Q2Ff1/LOGO-PALOMARES.jpg" class="logo-img">
+            <div class="logo-text">
+                <h2>CONSTRUCCIONES <span>PALOMARES</span></h2>
+            </div>
+        </div>
+        <button class="btn btn-excel" onclick="exportarExcel()">📊 DESCARGAR REPORTE EXCEL</button>
+    </div>
+
+    <div class="registro-box">
+        <div class="grid-inputs">
+            <div><label>Nombre de la Obra:</label><input type="text" id="inObra" placeholder="Nombre del proyecto"></div>
+            <div><label>Monto del Contrato ($):</label><input type="number" id="inMonto" placeholder="0.00"></div>
+            <button class="btn btn-primary" onclick="guardarObra()">GUARDAR PROYECTO</button>
+        </div>
+        <button class="btn-gestion-obras" onclick="verObras()">📂 GESTIONAR OBRAS REGISTRADAS</button>
+    </div>
+
+    <div class="search-box">
+        <input type="text" id="filtro" onkeyup="actualizarTodo()" placeholder="🔍 BUSCAR OBRA, PLACA O CONCEPTO...">
+    </div>
+
+    <div class="balance-grid">
+        <div class="card bg-blue"><h4>Total Contratos</h4><p id="resC">$0.00</p></div>
+        <div class="card bg-orange"><h4>Ingresos</h4><p id="resA">$0.00</p></div>
+        <div class="card bg-purple"><h4>X Cobrar</h4><p id="resPC">$0.00</p></div>
+        <div class="card bg-red"><h4>Egresos</h4><p id="resG">$0.00</p></div>
+        <div class="card bg-green"><h4>Utilidad Real</h4><p id="resCaja">$0.00</p></div>
+    </div>
+
+    <div class="table-section">
+        <h4 style="color: var(--success);">📥 REGISTRO DE INGRESOS (ANTICIPOS)</h4>
+        <button class="btn btn-add" onclick="nuevaFila('A')">+ AGREGAR INGRESO</button>
+        <div class="table-wrapper">
+            <table>
+                <thead><tr><th>Fecha</th><th>Obra</th><th>Concepto de Pago</th><th style="width:180px">Monto ($)</th><th></th></tr></thead>
+                <tbody id="tA"></tbody>
+            </table>
+        </div>
+    </div>
+
+    <div class="table-section">
+        <h4 style="color: var(--danger);">📤 REGISTRO DE EGRESOS (GASTOS)</h4>
+        <button class="btn btn-add" style="background:#555;" onclick="nuevaFila('G')">+ AGREGAR GASTO</button>
+        <div class="table-wrapper">
+            <table>
+                <thead><tr><th>Fecha</th><th>Obra</th><th>Concepto</th><th>Placa/Eco</th><th>Descripción</th><th style="width:150px">Importe ($)</th><th></th></tr></thead>
+                <tbody id="tG"></tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<script>
+    let dbObras = JSON.parse(localStorage.getItem('cp_obras_vfinal')) || {};
+
+    const CONCEPTOS = [
+        "Gasolina / Diésel", "Nómina Semanal (Rayas)", "Anticipo Nómina", "Materiales (Piedra/Arena/Grava)", 
+        "Materiales (Acero/Cemento/Varilla)", "Refacciones Maquinaria", "Refacciones Camiones", 
+        "Mantenimiento Preventivo", "Mantenimiento Correctivo", "Llantas / Neumáticos", 
+        "Fletes y Acarreos", "Casetas / Viáticos / Alimentos", "Herramientas", "Dádivas / Permisos", 
+        "Renta de Equipo", "Otros Gastos"
+    ];
+
+    function guardarObra() {
+        const n = document.getElementById('inObra').value.toUpperCase().trim();
+        const m = parseFloat(document.getElementById('inMonto').value) || 0;
+        const av = document.getElementById('aviso');
+        if(!n || m <= 0) return alert("Ingresa nombre y monto");
+
+        dbObras[n] = m;
+        localStorage.setItem('cp_obras_vfinal', JSON.stringify(dbObras));
+        av.innerHTML = "¡ALTA EXITOSA! OBRA '" + n + "' GUARDADA.";
+        av.style.display = "block";
+        document.getElementById('inObra').value = "";
+        document.getElementById('inMonto').value = "";
+        setTimeout(() => { av.style.display = "none"; }, 3000);
+        actualizarTodo();
+    }
+
+    function verObras() {
+        let lista = "OBRAS ACTIVAS:\n";
+        for(let k in dbObras) lista += `- ${k}: $${dbObras[k].toLocaleString()}\n`;
+        let borrar = prompt(lista + "\nPara borrar una, escribe su nombre:");
+        if(borrar && dbObras[borrar.toUpperCase()]) {
+            delete dbObras[borrar.toUpperCase()];
+            localStorage.setItem('cp_obras_vfinal', JSON.stringify(dbObras));
+            actualizarTodo();
+        }
+    }
+
+    function nuevaFila(tipo, datos = null) {
+        const tbody = document.getElementById('t' + tipo);
+        const tr = document.createElement('tr');
+        const hoy = datos ? datos.fecha : new Date().toISOString().split('T')[0];
+        
+        if(tipo === 'A') {
+            tr.innerHTML = `
+                <td><input type="date" value="${hoy}" onchange="actualizarTodo()"></td>
+                <td><input type="text" class="o" value="${datos?datos.o:''}" onkeyup="actualizarTodo()"></td>
+                <td><input type="text" class="d" value="${datos?datos.d:''}" onchange="actualizarTodo()"></td>
+                <td><input type="number" class="m" value="${datos?datos.m:0}" oninput="actualizarTodo()"></td>
+                <td><button class="delete-btn" onclick="this.closest('tr').remove(); actualizarTodo()">🗑️</button></td>`;
+        } else {
+            let opts = CONCEPTOS.map(c => `<option value="${c}" ${datos?.c==c?'selected':''}>${c}</option>`).join('');
+            tr.innerHTML = `
+                <td><input type="date" value="${hoy}" onchange="actualizarTodo()"></td>
+                <td><input type="text" class="o" value="${datos?datos.o:''}" onkeyup="actualizarTodo()"></td>
+                <td><select class="c" onchange="actualizarTodo()">${opts}</select></td>
+                <td><input type="text" class="p" value="${datos?datos.p:''}" onchange="actualizarTodo()"></td>
+                <td><input type="text" class="d" value="${datos?datos.d:''}" onchange="actualizarTodo()"></td>
+                <td><input type="number" class="m" value="${datos?datos.m:0}" oninput="actualizarTodo()"></td>
+                <td><button class="delete-btn" onclick="this.closest('tr').remove(); actualizarTodo()">🗑️</button></td>`;
+        }
+        tbody.appendChild(tr);
+        actualizarTodo();
+    }
+
+    function actualizarTodo() {
+        const f = document.getElementById('filtro').value.toUpperCase();
+        let sC=0, sA=0, sG=0;
+        for(let k in dbObras) if(k.includes(f) || f==="") sC += dbObras[k];
+
+        const datosA = [], datosG = [];
+        document.querySelectorAll('#tA tr').forEach(r => {
+            const o = r.querySelector('.o').value.toUpperCase();
+            const m = parseFloat(r.querySelector('.m').value)||0;
+            if(o.includes(f) || f==="") { r.style.display=""; sA += m; } else r.style.display="none";
+            datosA.push({ fecha: r.cells[0].querySelector('input').value, o, d: r.querySelector('.d').value.toUpperCase(), m });
+        });
+        document.querySelectorAll('#tG tr').forEach(r => {
+            const o = r.querySelector('.o').value.toUpperCase();
+            const p = r.querySelector('.p').value.toUpperCase();
+            const m = parseFloat(r.querySelector('.m').value)||0;
+            if(o.includes(f) || p.includes(f) || f==="") { r.style.display=""; sG += m; } else r.style.display="none";
+            datosG.push({ fecha: r.cells[0].querySelector('input').value, o, c: r.querySelector('.c').value, p, d: r.querySelector('.d').value.toUpperCase(), m });
+        });
+
+        localStorage.setItem('cp_ingresos_vfinal', JSON.stringify(datosA));
+        localStorage.setItem('cp_gastos_vfinal', JSON.stringify(datosG));
+
+        const fmt = new Intl.NumberFormat('es-MX',{style:'currency',currency:'MXN'});
+        document.getElementById('resC').innerText = fmt.format(sC);
+        document.getElementById('resA').innerText = fmt.format(sA);
+        document.getElementById('resPC').innerText = fmt.format(sC - sA);
+        document.getElementById('resG').innerText = fmt.format(sG);
+        document.getElementById('resCaja').innerText = fmt.format(sA - sG);
+    }
+
+    function exportarExcel() {
+        const wb = XLSX.utils.book_new();
+        let cont = [["REPORTE PALOMARES"], ["FECHA", "OBRA", "MONTO CONTRATO", "TIPO", "CONCEPTO", "PLACA", "DETALLE", "INGRESO", "EGRESO", "SALDO"]];
+        let saldo = 0;
+        let cA = JSON.parse(localStorage.getItem('cp_ingresos_vfinal')) || [];
+        let cG = JSON.parse(localStorage.getItem('cp_gastos_vfinal')) || [];
+        
+        let todas = [...cA.map(x=>({...x, t:"INGRESO"})), ...cG.map(x=>({...x, t:"GASTO"}))];
+        todas.sort((a,b) => new Date(a.fecha) - new Date(b.fecha));
+
+        let obrasMostradas = new Set(); // Para controlar que el contrato solo salga una vez por obra
+
+        todas.forEach(x => {
+            let contratoExcel = "";
+            if (!obrasMostradas.has(x.o)) {
+                contratoExcel = dbObras[x.o] || 0;
+                obrasMostradas.add(x.o);
+            }
+
+            if(x.t === "INGRESO") {
+                saldo += x.m;
+                cont.push([x.fecha, x.o, contratoExcel, "INGRESO", "ANTICIPO", "-", x.d, x.m, 0, saldo]);
+            } else {
+                saldo -= x.m;
+                cont.push([x.fecha, x.o, contratoExcel, "GASTO", x.c, x.p, x.d, 0, x.m, saldo]);
+            }
+        });
+
+        XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(cont), "Cuentas");
+        XLSX.writeFile(wb, "Reporte_Palomares.xlsx");
+    }
+
+    window.onload = () => {
+        const cA = JSON.parse(localStorage.getItem('cp_ingresos_vfinal')) || [];
+        const cG = JSON.parse(localStorage.getItem('cp_gastos_vfinal')) || [];
+        cA.forEach(d => nuevaFila('A', d));
+        cG.forEach(d => nuevaFila('G', d));
+        if(!cA.length) nuevaFila('A');
+        if(!cG.length) nuevaFila('G');
+        actualizarTodo();
+    };
+</script>
+</body>
+</html>
